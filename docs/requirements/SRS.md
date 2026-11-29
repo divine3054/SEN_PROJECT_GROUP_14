@@ -12,19 +12,21 @@ This SRS was prepared after existing implementation work. It records the current
 
 ## 2. Scope and users
 
-The application is a Windows Forms desktop application using JSON file storage. It supports one running application instance on one Windows computer. The Customer submits a complaint or general feedback and checks its progress. The Support Agent reviews, categorises and updates tickets. The Administrator currently uses the same support workspace.
+The application is a Windows Forms desktop application using JSON file storage. It supports one running application instance on one Windows computer. The Customer submits a complaint or general feedback and checks its progress. The Support Agent reviews, categorises and updates tickets. The Administrator has a separate workspace for managing Support Agent accounts and viewing complaint totals by status and category.
 
-Authentication, filtering and agent notes are team-selected supporting features. Administrator account management, summary dashboards, email notifications, attachments, a web portal and simultaneous multi-user access are outside this first acceptance baseline. Account management and summaries were listed in the earlier Phase 2 blueprint; the team must approve this proposed scope reduction or schedule those features explicitly.
+Authentication, filtering and agent notes are supporting features. Separate Administrator account management and system ticket summaries are included in the selected project scope and implemented in AdminForm. Email notifications, attachments, a web portal and simultaneous multi-user access are outside the current scope.
 
 ## 3. Functional requirements
 
-- **FR-01 - Authenticate users (team scope).** Accept valid seeded credentials; reject an unknown username or incorrect password. Username matching is case-insensitive; passwords are case-sensitive. Route Customers to CustomerForm and SupportAgent/Admin to AgentForm. Backend evidence: AUTH01-AUTH03; routing evidence: MAN-01.
+- **FR-01 - Authenticate users (team scope).** Accept valid seeded credentials; reject an unknown username or incorrect password. Username matching is case-insensitive; passwords are case-sensitive. Route Customers to CustomerForm, SupportAgents to AgentForm and Admins to AdminForm. Backend evidence: AUTH01-AUTH03; routing evidence: MAN-01.
 - **FR-02 - Submit a complaint or feedback (lecturer core).** Accept the authenticated customer's username, nonblank title, defined category and nonblank description. Trim title/description; create a Pending record and persist it. Reject blank required fields without creating a ticket. Evidence: SUB01-SUB02 and MAN-02/MAN-03.
 - **FR-03 - Categorise issues (lecturer core).** Offer Billing, Technical, Service and GeneralFeedback. Allow support staff to update the category of a selected complaint. Evidence: CAT01, UPDATE01 and MAN-04.
 - **FR-04 - Assign references (lecturer core).** Return CMP-{current year}-{sequence padded to at least four digits}. A saved per-year counter reconciles with the highest existing reference and prevents reuse after ticket deletion while the healthy counter is retained. Failed saves may leave reserved gaps. Existing installations migrate on first allocation. One application process per data directory is supported; resetting/deleting the counter or running independent processes is outside the guarantee. Evidence: REF01, REL-01/03-07/14/20 and MAN-02.
 - **FR-05 - Track resolution status (lecturer core).** Look up a complaint by reference, ignoring letter case and surrounding spaces. Display category, status, most recent update time and agent notes. An unknown reference must show no-match feedback rather than stale results. Evidence: TRACK01-TRACK02 and MAN-05. The integrated UI rejects blank references and clears prior details before each search; UI-06 verifies this automatically.
 - **FR-06 - Review/filter complaints (team scope).** Support staff can view all complaints or filter by category, status or both. All maps to no filter; Reset clears filters. Order the returned list by newest creation time. Evidence: FILTER01-FILTER02 and MAN-04.
 - **FR-07 - Update resolution (lecturer core workflow).** For an existing selected ticket, save the chosen status/category, trimmed nonblank notes and a new UpdatedAt while preserving CreatedAt. Empty notes preserve existing notes. An unknown reference returns failure without changing records. Evidence: UPDATE01-UPDATE03 and MAN-04. The current service permits any enum-to-enum transition; a stricter transition policy needs a separate approved requirement.
+- **FR-09 - Manage Support Agent accounts (team scope).** An Administrator can create an agent account with a unique username and password, view agents, and remove a selected agent while keeping at least one agent account. Only an Admin role can perform these actions.
+- **FR-10 - View system ticket summary (team scope).** An Administrator can view total complaints grouped by status and category.
 - **FR-08 - Persist and reload records (team design).** Save complaints/users as JSON in the application's working directory; preserve submitted details, reference, category, status and notes when the service/application restarts. Seed demonstration users only when users.json is absent. Evidence: STORE01-STORE04, REF01, UPDATE01 and MAN-06.
 
 ## 4. Non-functional requirements and acceptance targets
@@ -56,8 +58,8 @@ Automated backend results, manual UI results and stakeholder acceptance must be 
 
 ## 7. Review record
 
-- Requirements validation by the three members: Pending.
-- Approval of the administrator scope adjustment and single-instance assumptions: Pending.
+- Requirements validation by all three members: Pending.
+- Administrator feature scope selected and implemented; focused automated tests and human acceptance remain to be recorded. Single-instance assumption review: Pending.
 - Member 3 selected the current unrestricted enum-to-enum status/category update policy for the classroom baseline; wider team review remains pending.
 - Formal Phase 2 approval and explicit Phase 3 authorization by Member 3: OKOYE Chukwuemeka, 27 November 2026; wider team review and scope decisions remain pending. See ../phase-2/PROJECT_LOG.md.
 - No stakeholder acceptance or signature is inferred by this document; the Member 3 approval is recorded as a direct confirmation in ../phase-2/PROJECT_LOG.md.

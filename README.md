@@ -14,7 +14,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Run-Project.ps1 -Act
 
 The script uses .tools/dotnet if present, otherwise dotnet on PATH. No Live Preview/web server is needed. A first dependency restore needs internet access.
 
-Demonstration accounts: Customer `customer1` / `pass123`, Support Agent `agent1` / `agent123`, Administrator `admin1` / `admin123`. Admin currently opens the support workspace; separate account-management/summary features await the team's scope decision.
+Demonstration accounts: Customer `customer1` / `pass123`, Support Agent `agent1` / `agent123`, Administrator `admin1` / `admin123`. Admin opens a separate dashboard for agent account management and ticket summaries.
 
 ## Verification
 

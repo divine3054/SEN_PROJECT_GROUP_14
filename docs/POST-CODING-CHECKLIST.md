@@ -5,7 +5,7 @@ Target submission date reported by the team: **4 December 2026**. Confirm this a
 ## 1. Team review and scope decisions
 
 - [ ] All three members review the [SRS](requirements/SRS.md), diagrams, [test plan](testing/TEST_PLAN.md), [activity diagram](phase-2/ACTIVITY-DIAGRAM.md), and [feasibility/schedule/risk draft](phase-2/FEASIBILITY-SCHEDULE-RISKS.md).
-- [ ] Record the Administrator scope decision. Recommended for the short deadline: explicitly defer account management and summaries from this baseline; if retained, implement and test them.
+- [x] Team selected separate Administrator account management and ticket summaries; AdminForm and the corresponding service operations are implemented. Focused tests and human review remain to be completed.
 - [ ] Confirm the current unrestricted status/category update policy or agree and implement transition/role restrictions.
 - [ ] Agree on the single-instance, no-deletion reference-number assumption and the implemented durable sequence (including allowed gaps).
 - [ ] Agree on how malformed/unwritable JSON is recovered and how failed saves affect cached data.

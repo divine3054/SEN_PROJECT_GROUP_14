@@ -7,7 +7,7 @@ public class ComplaintService
 {
     private readonly StorageService _storage;
     private List<Complaint> _complaints;
-    private readonly List<User> _users;
+    private List<User> _users;
 
     public ComplaintService(StorageService? storage = null)
     {
@@ -24,6 +24,79 @@ public class ComplaintService
             u.Username.Equals(username.Trim(), StringComparison.OrdinalIgnoreCase) && u.PasswordHash == hash);
         return user is null ? null : new User { Id = user.Id, Username = user.Username, PasswordHash = user.PasswordHash, Role = user.Role };
     }
+
+    public List<User> GetSupportAgents(User requestingAdmin)
+    {
+        RequireAdmin(requestingAdmin);
+        return _storage.WithComplaintLock(() => _storage.LoadUsers()
+            .Where(user => user.Role == UserRole.SupportAgent)
+            .OrderBy(user => user.Username, StringComparer.OrdinalIgnoreCase)
+            .Select(Copy).ToList());
+    }
+
+    public User CreateSupportAgent(User requestingAdmin, string username, string password)
+    {
+        RequireAdmin(requestingAdmin);
+        username = username?.Trim() ?? string.Empty;
+        if (username.Length < 3 || username.Length > 40 || username.Any(char.IsControl))
+            throw new ArgumentException("Username must be between 3 and 40 characters.", nameof(username));
+        if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
+            throw new ArgumentException("Password must contain at least 8 characters.", nameof(password));
+
+        return _storage.WithComplaintLock(() =>
+        {
+            var candidate = _storage.LoadUsers();
+            if (candidate.Any(user => user.Username.Equals(username, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException("That username is already in use.");
+            var created = new User { Username = username, PasswordHash = StorageService.HashPassword(password), Role = UserRole.SupportAgent };
+            candidate.Add(created);
+            _storage.SaveUsers(candidate);
+            _users = candidate;
+            return Copy(created);
+        });
+    }
+
+    public bool DeleteSupportAgent(User requestingAdmin, string agentId)
+    {
+        RequireAdmin(requestingAdmin);
+        if (string.IsNullOrWhiteSpace(agentId)) return false;
+        return _storage.WithComplaintLock(() =>
+        {
+            var candidate = _storage.LoadUsers();
+            var agent = candidate.FirstOrDefault(user => user.Id == agentId && user.Role == UserRole.SupportAgent);
+            if (agent is null) return false;
+            if (candidate.Count(user => user.Role == UserRole.SupportAgent) <= 1)
+                throw new InvalidOperationException("At least one Support Agent account must remain.");
+            candidate.Remove(agent);
+            _storage.SaveUsers(candidate);
+            _users = candidate;
+            return true;
+        });
+    }
+
+    public ComplaintSummary GetComplaintSummary(User requestingAdmin)
+    {
+        RequireAdmin(requestingAdmin);
+        var complaints = GetAllComplaints();
+        return new ComplaintSummary(
+            complaints.Count,
+            complaints.Count(item => item.Status == ComplaintStatus.Pending),
+            complaints.Count(item => item.Status == ComplaintStatus.InProgress),
+            complaints.Count(item => item.Status == ComplaintStatus.Resolved),
+            complaints.Count(item => item.Status == ComplaintStatus.Closed),
+            complaints.GroupBy(item => item.Category).ToDictionary(group => group.Key, group => group.Count()));
+    }
+
+    private static void RequireAdmin(User user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        if (user.Role != UserRole.Admin) throw new UnauthorizedAccessException("Administrator access is required.");
+    }
+
+    private static User Copy(User user) => new()
+    {
+        Id = user.Id, Username = user.Username, PasswordHash = user.PasswordHash, Role = user.Role
+    };
 
     public Complaint SubmitComplaint(string username, string title, ComplaintCategory category, string description)
     {

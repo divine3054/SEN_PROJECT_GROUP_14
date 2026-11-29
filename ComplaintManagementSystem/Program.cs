@@ -31,7 +31,11 @@ namespace ComplaintManagementSystem
                 {
                     Application.Run(new CustomerForm(service, user));
                 }
-                else if (user.Role is UserRole.SupportAgent or UserRole.Admin)
+                else if (user.Role == UserRole.Admin)
+                {
+                    Application.Run(new AdminForm(service, user));
+                }
+                else if (user.Role == UserRole.SupportAgent)
                 {
                     Application.Run(new AgentForm(service, user));
                 }
