@@ -5,7 +5,7 @@ Target submission date reported by the team: **4 December 2026**. Confirm this a
 ## 1. Team review and scope decisions
 
 - [ ] All three members review the [SRS](requirements/SRS.md), diagrams, [test plan](testing/TEST_PLAN.md), [activity diagram](phase-2/ACTIVITY-DIAGRAM.md), and [feasibility/schedule/risk draft](phase-2/FEASIBILITY-SCHEDULE-RISKS.md).
-- [x] Team selected separate Administrator account management and ticket summaries; AdminForm and the corresponding service operations are implemented. Focused tests and human review remain to be completed.
+- [x] Team selected separate Administrator account management and ticket summaries; AdminForm and the corresponding service operations are implemented. Five focused service tests and one Admin UI smoke check pass; human review remains pending.
 - [ ] Confirm the current unrestricted status/category update policy or agree and implement transition/role restrictions.
 - [ ] Agree on the single-instance, no-deletion reference-number assumption and the implemented durable sequence (including allowed gaps).
 - [ ] Agree on how malformed/unwritable JSON is recovered and how failed saves affect cached data.
@@ -56,4 +56,4 @@ Use the lecturer's required format/template if one exists. A complete report pac
 
 ## Current status
 
-The published application baseline passes 34 xUnit backend tests, 20 reliability checks and 18 UI checks; the full solution builds with 0 warnings/errors. Current-host measurements are in [INTEGRATION_REVIEW.md](INTEGRATION_REVIEW.md). The design pack, report review copy, automated demo recording and screenshots are prepared. Remaining work is administrative metadata, team scope/report review, designated-PC/manual recovery verification, actual stakeholder acceptance and submission. See [current submission status](submission/SUBMISSION_STATUS.md). The earlier planning date is not a verified course deadline.
+The published application baseline passes 39 xUnit backend tests, 20 reliability checks and 19 UI checks; the full solution builds with 0 warnings/errors. Current-host measurements are in [INTEGRATION_REVIEW.md](INTEGRATION_REVIEW.md). The design pack, concise report, automated demo recording and screenshots are prepared. Remaining work is designated-PC/manual recovery verification, actual stakeholder acceptance and submission. See [current submission status](submission/SUBMISSION_STATUS.md). The earlier planning date is not a verified course deadline.

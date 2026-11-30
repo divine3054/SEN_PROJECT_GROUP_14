@@ -16,6 +16,7 @@ internal static class Program
     private static readonly List<object> Measurements = new();
     private static readonly User Customer = new() { Username = "customer1", Role = UserRole.Customer };
     private static readonly User Agent = new() { Username = "agent1", Role = UserRole.SupportAgent };
+    private static readonly User Admin = new() { Username = "admin1", Role = UserRole.Admin };
 
     [STAThread]
     private static int Main(string[] args)
@@ -248,6 +249,23 @@ internal static class Program
                 LogicalCpus = Environment.ProcessorCount, Dpi = agent.DeviceDpi });
             Console.WriteLine($"UI performance: grid={loadMs:F1}ms, filter={filterMs:F1}ms, tracking={searchMs:F1}ms.");
             Require(loadMs < 2000 && filterMs < 2000 && searchMs < 2000, "A UI operation exceeded the proposed two-second target on this test host.");
+        });
+        Run("UI-17 Admin dashboard shows totals and creates an agent account", () =>
+        {
+            var service = SeedTickets(); var messages = new RecordingFeedback();
+            using var form = Open(new AdminForm(service, Admin, messages));
+            Require(Get<Label>(form, "lblTicketSummary").Text.Contains("Total: 3"), "Admin ticket total is incorrect.");
+            Require(Get<Label>(form, "lblCategorySummary").Text.Contains("Billing: 2"), "Admin category summary is incorrect.");
+            Get<TabControl>(form, "tabAdmin").SelectedTab = Get<TabControl>(form, "tabAdmin").TabPages[1];
+            Application.DoEvents();
+            Get<TextBox>(form, "txtAgentUsername").Text = "workspace.agent";
+            Get<TextBox>(form, "txtAgentPassword").Text = "safe-pass-2026";
+            Get<Button>(form, "btnAddAgent").PerformClick();
+            var agents = service.GetSupportAgents(Admin);
+            Require(agents.Any(user => user.Username == "workspace.agent"), "Admin could not create an agent through the form. " + string.Join(" | ", messages.Messages.Select(message => message.Title + ": " + message.Message)));
+            Require(messages.Messages.Single().Title == "Agent added", "Agent creation confirmation is missing.");
+            Require(Get<DataGridView>(form, "dgvAgents").Rows.Count == 2, "Agent list did not refresh after creation.");
+            Capture(form, "06-admin");
         });
 
         File.WriteAllText(Path.Combine(_output, "results.json"), JsonSerializer.Serialize(new { RecordedAtUtc = DateTimeOffset.UtcNow, Results, Measurements }, new JsonSerializerOptions { WriteIndented = true }));

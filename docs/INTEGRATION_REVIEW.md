@@ -25,7 +25,7 @@ Group 14: Complaint and Feedback Management System. Review scope: fetch and inte
 - Member 3's xUnit project: **34 passed, 0 failed, 0 skipped**; includes its 1,000-record service microbenchmark. See [fresh results](testing/TEST_RESULTS.md).
 - Member 2's failure/reliability harness: **20 passed, 0 failed**. See [results](review/backend-reliability-results.json).
 - Expanded native WinForms harness: **18 passed, 0 failed**. See [results and measurements](review/ui-check-results.json).
-- Combined total: **72 passing automated checks**. These mix unit/integration, failure-injection, performance and native-control checks; they are not all isolated unit tests.
+- Combined total: **78 passing automated checks**. These mix unit/integration, failure-injection, performance and native-control checks; they are not all isolated unit tests.
 - 1,000-record current-host UI measurement: grid binding/open 312.6 ms, filtering 169.0 ms, tracking 25.0 ms. Host: Windows 10.0.26300, .NET 10.0.15, 16 logical CPUs, 192 DPI. Each is below the proposed two-second target on this host. No claim is made about another machine.
 
 Commands, from the repository root:
@@ -40,11 +40,11 @@ All automated checks use isolated sample data. UI checks create native controls 
 
 ## Remaining work before submission
 
-1. **Publication completed.** Shared main contains the tested integration and all three members' existing commit histories. Remote HEAD matched 9fef1a8 after the code push.
-2. **Agree the remaining scope and planning details.** All three members review the updated SRS/design, choose whether administrator account-management/summary features are deferred, and confirm status/authorization limitations and the one-app-process assumption. These extra administrator features are not explicit lecturer core requirements. Confirm the actual deadline; the planning draft's 4 December target is not independently verified.
+1. **Publication completed.** Shared main contains the tested integration and all three members' existing commit histories. Remote HEAD now includes 5a05383, which adds the separate Administrator workspace. The concise 10-page report is local; it contains the members' matriculation numbers and has not been published.
+2. **Agree the remaining scope and planning details.** All three members review the updated SRS/design, review the implemented Administrator account-management/summary features and confirm status/authorization limitations and the one-app-process assumption. Confirm the actual deadline; the planning draft's 4 December target is not independently verified.
 3. **Complete final human system/recovery and acceptance checks.** On the demonstration computer, run the real Customer/Agent restart workflow, actual popup/keyboard/resize interactions and isolated malformed/unwritable-storage recovery. Retain tester/date, inputs, expected and actual results, pass/fail, environment and evidence filenames. Have Customer/Support Agent representatives record acceptance feedback and decisions. Member 3's recorded Phase 2 approval already exists; do not fabricate additional approvals.
 4. **Evidence prepared; human acceptance pending.** The actual forms were recorded with synthetic data and automated demonstration dialogs. The MP4 and screenshots are in docs/demo/. The recording decodes successfully; it does not claim human acceptance.
-5. **PDF review copy prepared.** The 33-page report in docs/submission/ includes requirements, planning, design, implementation, test records, screenshots, contribution evidence and repository/video links. Administrative details, scope review and genuine acceptance remain visibly pending. All pages were rendered and inspected.
+5. **PDF review copy prepared.** The concise 10-page report in docs/submission/ includes requirements, planning, design, implementation, test records, screenshots, contribution evidence and repository/video links. The report includes the supplied course/member details. Human acceptance remains pending; deadline and submission destination are unconfirmed. All pages were rendered and inspected.
 6. **Review and submit.** Supply the missing metadata, complete human validation and review the final PDF/recording. Submit through the confirmed course channel and retain the receipt.
 
-The core application is published and its automated baseline passes. See [submission status](submission/SUBMISSION_STATUS.md) and [POST-CODING-CHECKLIST.md](POST-CODING-CHECKLIST.md) for the remaining human and administrative work.
+The Admin implementation is published and the current local baseline passes 78 automated checks; the latest changes to tests/results and the private report are still local. See [submission status](submission/SUBMISSION_STATUS.md) and [POST-CODING-CHECKLIST.md](POST-CODING-CHECKLIST.md) for the remaining human and administrative work.
