@@ -10,6 +10,7 @@ public sealed class AdminForm : Form
     private readonly ComplaintService _service;
     private readonly User _administrator;
     private readonly IFormFeedback _feedback;
+    private readonly IAdminConfirmation _confirmation;
     private readonly DataGridView _agents = new()
     {
         Name = "dgvAgents", Dock = DockStyle.Fill, ReadOnly = true,
@@ -23,15 +24,16 @@ public sealed class AdminForm : Form
     private readonly Button _add = new() { Name = "btnAddAgent", Text = "Add agent", AutoSize = true };
     private readonly Button _delete = new() { Name = "btnDeleteAgent", Text = "Remove selected agent", AutoSize = true };
     private readonly Button _refreshAgents = new() { Name = "btnRefreshAgents", Text = "Refresh", AutoSize = true };
-    private readonly Label _summary = new() { Name = "lblTicketSummary", Dock = DockStyle.Top, AutoSize = true, Font = new Font("Segoe UI", 12F), Padding = new Padding(12) };
-    private readonly Label _categories = new() { Name = "lblCategorySummary", Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(12) };
+    private readonly Label _summary = new() { Name = "lblTicketSummary", Dock = DockStyle.Top, AutoSize = true, Font = new Font("Segoe UI", 12F), Padding = new Padding(12), MaximumSize = new Size(820, 0) };
+    private readonly Label _categories = new() { Name = "lblCategorySummary", Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(12), MaximumSize = new Size(820, 0) };
 
-    public AdminForm(ComplaintService service, User administrator, IFormFeedback? feedback = null)
+    public AdminForm(ComplaintService service, User administrator, IFormFeedback? feedback = null, IAdminConfirmation? confirmation = null)
     {
         if (administrator.Role != UserRole.Admin) throw new UnauthorizedAccessException("Administrator access is required.");
         _service = service;
         _administrator = administrator;
         _feedback = feedback ?? MessageBoxFeedback.Default;
+        _confirmation = confirmation ?? MessageBoxAdminConfirmation.Default;
         Text = $"Administrator Workspace - {administrator.Username}";
         Name = "AdminForm";
         Font = new Font("Segoe UI", 10F);
@@ -78,8 +80,8 @@ public sealed class AdminForm : Form
         try
         {
             var result = _service.GetComplaintSummary(_administrator);
-            _summary.Text = $"Total: {result.Total}     Pending: {result.Pending}     In progress: {result.InProgress}     Resolved: {result.Resolved}     Closed: {result.Closed}";
-            _categories.Text = "By category: " + string.Join("     ", Enum.GetValues<ComplaintCategory>()
+            _summary.Text = $"Total tickets: {result.Total}\nPending: {result.Pending}  |  In progress: {result.InProgress}\nResolved: {result.Resolved}  |  Closed: {result.Closed}";
+            _categories.Text = "By category\n" + string.Join("  |  ", Enum.GetValues<ComplaintCategory>()
                 .Select(category => $"{category}: {result.ByCategory.GetValueOrDefault(category)}"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -125,8 +127,7 @@ public sealed class AdminForm : Form
     private void DeleteAgent()
     {
         if (_agents.SelectedRows.Count != 1 || _agents.SelectedRows[0].DataBoundItem is not User selected) return;
-        if (MessageBox.Show(this, $"Remove Support Agent '{selected.Username}'?", "Confirm account removal",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+        if (!_confirmation.ConfirmRemove(this, selected.Username)) return;
         try
         {
             if (_service.DeleteSupportAgent(_administrator, selected.Id))
@@ -140,4 +141,18 @@ public sealed class AdminForm : Form
             _feedback.Show(this, ex.Message, "Agent not removed", MessageBoxIcon.Warning);
         }
     }
+}
+
+public interface IAdminConfirmation
+{
+    bool ConfirmRemove(IWin32Window owner, string username);
+}
+
+public sealed class MessageBoxAdminConfirmation : IAdminConfirmation
+{
+    public static IAdminConfirmation Default { get; } = new MessageBoxAdminConfirmation();
+
+    public bool ConfirmRemove(IWin32Window owner, string username) =>
+        MessageBox.Show(owner, $"Remove Support Agent '{username}'?", "Confirm account removal",
+            MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
 }

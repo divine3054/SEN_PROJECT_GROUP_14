@@ -86,14 +86,14 @@ function Actor($name,$x,$y) {
 function SavePage { $bmp.Save((Join-Path $outDir "$slug.png"),[Drawing.Imaging.ImageFormat]::Png);$g.Dispose();$bmp.Dispose() }
 
 Page '01 / Three-tier architecture' '01-architecture' 1200 900
-Box "PRESENTATION | Forms/`nLoginForm / CustomerForm / AgentForm`nOptional: AdminSummaryForm`nInput, dropdowns, validation alerts, confirmation messages, ticket grids" 170 130 860 140
-Line 600 270 600 330
-Box "BUSINESS LOGIC | Services/ComplaintService`nAuthenticate; validate title and description; generate references`nSubmit and track complaints; filter category/status; update category/status/notes" 170 330 860 130
-Line 600 460 600 520
-Box "DATA ACCESS & DOMAIN | Data/ and Models/`nStorageService / User / Complaint / Enums`nJSON serialization and deserialization; SHA-256 password hashing" 170 520 860 130
-Line 600 650 600 710
-Box "LOCAL RECORDS`ncomplaints.json / users.json / reference-sequence.json" 310 710 580 80
-Text 'Arrows show dependencies/calls. Forms also use domain types for binding. Forms do not access JSON directly.' 170 810 860 55
+Box "PRESENTATION | Forms/`nLoginForm / CustomerForm / AgentForm / AdminForm`nCustomer submission/tracking; Agent filtering/updates; Admin account management and status/category ticket summary" 170 130 860 150
+Line 600 280 600 330
+Box "BUSINESS LOGIC | Services/ComplaintService`nAuthenticate; validate; generate references; submit/track/filter/update complaints`nAdmin-only agent list/create/delete; status/category ticket summary" 170 330 860 130
+Line 600 460 600 510
+Box "DATA ACCESS & DOMAIN | Data/ and Models/`nStorageService / User / Complaint / ComplaintSummary / Enums`nJSON records, atomic saves/backups, password hashes" 170 510 860 130
+Line 600 640 600 690
+Box "LOCAL RECORDS`ncomplaints.json / users.json / reference-sequence.json" 310 690 580 80
+Text 'Forms call ComplaintService; AdminForm uses Admin-authorized service methods. Forms do not access JSON directly.' 170 790 860 55
 SavePage
 
 Page '02 / Use cases' '02-use-cases' 1500 1240
@@ -117,21 +117,25 @@ Line 180 345 390 220 $false; Line 180 345 390 337 $false; Line 180 345 390 445 $
 Line 180 655 390 220 $false; Line 180 655 390 565 $false; Line 180 655 390 675 $false; Line 180 655 390 790 $false
 Line 180 975 390 220 $false; Line 180 975 390 925 $false; Line 180 975 390 1035 $false
 Line 690 337 900 337 $true $true; Text '<<include>>' 730 307 155 25
-Text 'Administrator account management and ticket summary are requirements awaiting implementation/scope decision.' 330 1110 1000 40
+Text 'Admin workflows are implemented in AdminForm and require an authenticated Admin role.' 330 1110 1000 40
 SavePage
 
-Page '03 / Backend class diagram' '03-classes' 1600 1320
-Box "User`n--------------------------------------`n+ Id: string`n+ Username: string`n+ PasswordHash: string`n+ Role: UserRole" 40 130 370 200
-Box "Complaint`n--------------------------------------`n+ ReferenceNumber: string`n+ SubmittedBy: string`n+ Title: string`n+ Category: ComplaintCategory`n+ Description: string`n+ Status: ComplaintStatus`n+ AgentNotes: string`n+ CreatedAt: DateTime`n+ UpdatedAt: DateTime" 40 420 370 310
-Box "ComplaintService`n-------------------------------------------------------------------`n- _storage: StorageService`n- _complaints: List<Complaint>`n- _users: List<User>`n+ ComplaintService(storage: StorageService? = null)`n+ Authenticate(username: string, password: string): User?`n+ SubmitComplaint(username: string, title: string,`n    category: ComplaintCategory, description: string): Complaint`n+ TrackByReference(referenceNumber: string): Complaint?`n+ GetAllComplaints(categoryFilter: ComplaintCategory? = null,`n    statusFilter: ComplaintStatus? = null): List<Complaint>`n+ UpdateComplaintStatus(referenceNumber: string,`n    newStatus: ComplaintStatus, newCategory: ComplaintCategory,`n    agentNotes: string): bool" 510 130 980 390
-Box "StorageService`n-------------------------------------------------------------------`n- _directory: string / _gate: object`n+ StorageService(dataDirectory: string? = null)`n+ LoadComplaints(): List<Complaint> {virtual}`n+ SaveComplaints(complaints: List<Complaint>): void {virtual}`n+ LoadUsers(): List<User> {virtual}`n+ SaveUsers(users: List<User>): void {virtual}`n+ RestoreComplaintsBackup(): bool`n+ RestoreUsersBackup(): bool`n+ HashPassword(password: string): string {static}`n~ ReserveReference(complaints: IReadOnlyCollection<Complaint>, year: int): string`n~ WithComplaintLock<T>(operation: Func<T>): T" 620 650 850 350
-Line 510 230 410 230; Text 'manages 0..*' 415 195 105 35 $small
-Line 510 470 410 560; Text 'manages 0..*' 414 545 120 35 $small
-Line 1000 520 1000 650; Text 'owns / uses 1' 1020 565 240 30
-Box "<<enumeration>> UserRole`nCustomer / SupportAgent / Admin" 40 810 390 90
-Box "<<enumeration>> ComplaintCategory`nBilling / Technical / Service / GeneralFeedback" 40 940 570 90
-Box "<<enumeration>> ComplaintStatus`nPending / InProgress / Resolved / Closed" 700 1070 640 90
-Text 'Core classes and API shown; supporting private JSON helpers omitted. Public model properties use +. SubmittedBy is a username string. Services return copies of cached records.' 40 1240 1470 50
+Page '03 / Application class diagram' '03-classes' 1600 1510
+Box "AdminForm`n- _service: ComplaintService`n- _administrator: User`n- _confirmation: IAdminConfirmation`n- LoadSummary(): void`n- LoadAgents(): void`n- AddAgent(): void`n- DeleteAgent(): void" 40 150 420 270
+Box "User`n------------------------------`n+ Id: string`n+ Username: string`n+ PasswordHash: string`n+ Role: UserRole" 40 520 420 210
+Box "Complaint`n------------------------------`n+ ReferenceNumber: string`n+ SubmittedBy: string`n+ Title: string`n+ Category: ComplaintCategory`n+ Description: string`n+ Status: ComplaintStatus`n+ AgentNotes: string`n+ CreatedAt: DateTime`n+ UpdatedAt: DateTime" 40 820 420 350
+Box "ComplaintService`n-------------------------------------------------------`n- _storage: StorageService`n- _complaints: List<Complaint>`n- _users: List<User>`n+ Authenticate(username, password): User?`n+ SubmitComplaint(...): Complaint`n+ TrackByReference(referenceNumber): Complaint?`n+ GetAllComplaints(categoryFilter?, statusFilter?): List<Complaint>`n+ UpdateComplaintStatus(...): bool`n+ GetSupportAgents(admin): List<User>`n+ CreateSupportAgent(admin, username, password): User`n+ DeleteSupportAgent(admin, agentId): bool`n+ GetComplaintSummary(admin): ComplaintSummary`nAdmin methods require UserRole.Admin." 560 150 980 600
+Box "StorageService`n----------------------------------------`n- _directory: string`n+ LoadComplaints(): List<Complaint>`n+ SaveComplaints(...): void`n+ LoadUsers(): List<User>`n+ SaveUsers(...): void`n+ HashPassword(password): string`n+ Restore...Backup(): bool`n~ ReserveReference(...): string`n~ WithComplaintLock<T>(...): T" 560 850 470 340
+Box "ComplaintSummary`n+ Total: int`n+ Pending: int`n+ InProgress: int`n+ Resolved: int`n+ Closed: int`n+ ByCategory: IReadOnlyDictionary<ComplaintCategory, int>" 1090 850 450 250
+Box "<<enumeration>> UserRole`nCustomer / SupportAgent / Admin" 40 1240 420 90
+Box "<<enumeration>> ComplaintCategory`nBilling / Technical / Service / GeneralFeedback" 500 1240 560 90
+Box "<<enumeration>> ComplaintStatus`nPending / InProgress / Resolved / Closed" 1100 1240 440 90
+Line 460 285 560 285; Text 'admin UI' 465 245 90 35 $small
+Line 460 625 560 625; Text 'auth' 465 585 90 35 $small
+Line 460 990 560 990; Text 'tickets' 465 950 90 35 $small
+Line 800 750 800 850; Text 'uses 1' 810 785 100 30 $small
+Line 1330 750 1330 850; Text 'returns summary' 1340 790 190 30 $small
+Text 'AdminForm requires the Admin role. Account changes persist through ComplaintService and StorageService; ticket summary counts are derived from complaints.' 40 1380 1500 55
 SavePage
 
 Page '04 / Submit and track sequence' '04-sequence' 1500 1580
@@ -256,4 +260,4 @@ SavePage
 
 $doc.Save((Join-Path $PSScriptRoot 'design.drawio'))
 foreach($item in @($pen,$ink,$paper,$fill,$font,$small,$heading)){$item.Dispose()}
-Write-Output 'Generated 9 editable draw.io pages and 9 PNG exports at 2x resolution.'
+Write-Output 'Generated 9 editable draw.io pages and 9 PNG exports at 2x resolution, including the implemented Admin workflows.'

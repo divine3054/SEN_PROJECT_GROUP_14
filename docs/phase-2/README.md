@@ -12,7 +12,7 @@ The complaint-lifecycle [activity diagram](ACTIVITY-DIAGRAM.md) and [feasibility
 
 Presentation (`Forms/`) depends on business logic (`Services/`), which depends on data access and domain (`Data/`, `Models/`). Dependency arrows point downwards. Return values travel back to callers; this does not reverse source dependencies. Forms may reference model types for bindings and display, but must not read or write JSON directly.
 
-- Presentation: LoginForm, CustomerForm, AgentForm; optional AdminSummaryForm is future scope. Collect input, populate dropdowns, show validation alerts, display grids and confirmation messages.
+- Presentation: LoginForm, CustomerForm, AgentForm and AdminForm. Collect input, populate dropdowns, show validation alerts, display grids and confirmation messages. AdminForm manages agent accounts and displays ticket totals by status/category.
 - Business logic: ComplaintService authenticates credentials, validates required title/description, creates references, filters and tracks tickets, and updates status/category/notes.
 - Data access and domain: User, Complaint, UserRole, ComplaintCategory, ComplaintStatus, StorageService. Records are serialized to `complaints.json` and `users.json` relative to the process working directory. Password hashes use SHA-256 and Base64 encoding, matching the supplied code.
 
@@ -20,7 +20,7 @@ Program now passes one shared ComplaintService between the implemented forms. Ea
 
 ## 2. UML conventions and code alignment
 
-The use case boundary is **Complaint and Feedback Management System**. Customer, Support Agent and Administrator each associate with Log In. Submit Complaint/Feedback includes Receive Reference Number; the dashed `<<include>>` arrow points from Submit to Receive. The administrator use cases remain design requirements, not completed backend features.
+The use case boundary is **Complaint and Feedback Management System**. Customer, Support Agent and Administrator each associate with Log In. Submit Complaint/Feedback includes Receive Reference Number; the dashed `<<include>>` arrow points from Submit to Receive. Administrator use cases are implemented in AdminForm and use Admin-authorized ComplaintService methods.
 
 The class diagram uses `+` for public members and `-` for private fields. The supplied model properties are public C# properties, so they use `+`, correcting the private markers in the proposed blueprint. HashPassword is static. ComplaintService owns its StorageService instance and manages User and Complaint collections. Complaint.SubmittedBy stores a username string; the code contains no User object navigation property or enforced foreign key.
 
@@ -35,7 +35,7 @@ The wireframes show exact required control names. Text in brackets describes con
 - `txtUsername`: TextBox.
 - `txtPassword`: TextBox; `UseSystemPasswordChar = true`.
 - `btnLogin`: authenticate through ComplaintService; invalid credentials show an alert and keep the login screen open.
-- Successful Customer login opens CustomerForm; SupportAgent or Admin opens AgentForm. Keep the authenticated User and shared service available to the destination form. AdminSummaryForm is optional and not required for this routing.
+- Successful Customer login opens CustomerForm; SupportAgent opens AgentForm; Admin opens AdminForm. Keep the authenticated User and shared service available to the destination form.
 
 ### CustomerForm
 
@@ -56,20 +56,20 @@ Use a TabControl with Submit Complaint and Track Status tabs (a two-panel layout
 
 ## 4. Backend review decisions required before sign-off
 
-1. **Administrator scope:** Manage Agent Accounts and View System Ticket Summary appear in the requested use cases. No account-management or summary service methods exist. Approve adding them in implementation or explicitly defer these requirements. Routing admins to AgentForm alone does not fulfill them.
-2. **Status policy:** UpdateComplaintStatus directly assigns any supplied status/category and does not validate actor permissions or transition order. Decide whether unrestricted enum-to-enum updates are accepted, or specify and implement allowed transitions and role enforcement.
+1. **Administrator scope implemented:** AdminForm provides account listing, create/remove workflows and complaint totals by status/category. ComplaintService restricts those operations to an Admin user and preserves at least one Support Agent. Automated UI coverage includes the summary tab, account creation, both cancel/confirm responses to the removal prompt, and last-agent protection; human acceptance remains separate.
+2. **Status policy:** UpdateComplaintStatus directly assigns any supplied status/category and does not validate transition order. The current classroom design permits this; add transition rules only if the team/lecturer requires them.
 3. **Reference policy implemented locally:** The per-year reference-sequence.json counter reserves above its saved watermark and the highest existing reference. It prevents reuse after deletion while retained; failed saves may leave gaps. One application process per data directory is supported.
 4. **Persistence handling implemented locally:** Writes use flushed temporary files, atomic replacement and previous-version backups. Cached changes publish only after success. Invalid data is preserved; explicit recovery retains the displaced primary. See Member 2's handoff and the integration review.
-5. **Authentication and access:** The supplied implementation seeds demonstration accounts and uses unsalted SHA-256 hashes. It has no registration, account-management, role authorization or customer-ownership checks in service methods. Tracking uses reference alone. Record whether this matches the classroom demonstration scope; extra access requirements need implementation work.
-6. **Build validation completed:** The project targets net10.0-windows. The older Phase 2 build/smoke files remain historical evidence. The latest integrated solution builds with zero warnings/errors and passes 34 backend tests, 20 reliability checks and 18 native UI checks. See [integration review](../INTEGRATION_REVIEW.md) for fresh results, current-host measurements and evidence limits. Human acceptance is still separate.
+5. **Authentication and access:** The implementation seeds demonstration accounts and uses unsalted SHA-256 hashes. Admin service operations check the supplied user's Admin role. Customer ownership checks and production-grade password hashing are outside this classroom baseline. Tracking uses reference alone.
+6. **Build validation completed:** The project targets net10.0-windows. The integrated solution builds with zero warnings/errors and passes 39 backend tests, 20 reliability checks and 19 native UI checks. See [integration review](../INTEGRATION_REVIEW.md) for current-host measurements and limits. Human acceptance is still separate.
 
 ## 5. Phase 2 sign-off checklist
 
-- [x] Architecture, use case, class, sequence diagrams and screen wireframes prepared as editable draw.io pages and high-resolution PNG exports.
-- [ ] Wider team reviews the nine pages and resolves the remaining scope decisions above.
+- [x] Architecture, use case, class, sequence diagrams and screen wireframes prepared as editable draw.io pages and high-resolution PNG exports; class and architecture diagrams include AdminForm, agent account management and ticket summary.
+- [ ] Wider team reviews the updated nine design pages and confirms remaining policy assumptions.
 - [x] All five backend files committed and pushed to GitHub: `bfb18e46acfd88eae3dbd34b649cd214ef31eff9`. GitHub's commit/tree API confirmed their remote paths and blob hashes. The repository page was opened in the user's browser. See [recovery evidence](RECOVERY-VERIFICATION.md).
 - [x] Release build and backend smoke checks completed (authentication, submit/persist/reload, track, filter, update).
 - [x] Member 3 approval and Phase 3 authorization recorded on 27 November 2026 in PROJECT_LOG.md. Wider team scope approval remains pending.
-- [ ] Complete wider team review and scope decisions before final acceptance. UI implementation and latest QA are integrated locally.
+- [ ] Complete wider team review and human acceptance before final submission.
 
 Five backend files: Models/Enums.cs, Models/User.cs, Models/Complaint.cs, Data/StorageService.cs, Services/ComplaintService.cs.

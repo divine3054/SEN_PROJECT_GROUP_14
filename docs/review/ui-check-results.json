@@ -1,5 +1,5 @@
 {
-  "RecordedAtUtc": "2026-11-30T22:35:40.2421879+00:00",
+  "RecordedAtUtc": "2026-12-02T22:22:46.8602247+00:00",
   "Results": [
     {
       "Name": "UI-01 Blank login is rejected and password is masked",
@@ -100,9 +100,9 @@
   "Measurements": [
     {
       "Records": 1000,
-      "GridLoadMs": 317.9178,
-      "FilterMs": 169.8066,
-      "SearchMs": 18.0554,
+      "GridLoadMs": 380.251,
+      "FilterMs": 158.9079,
+      "SearchMs": 19.876,
       "OS": "Microsoft Windows 10.0.26300",
       "Runtime": ".NET 10.0.15",
       "LogicalCpus": 16,

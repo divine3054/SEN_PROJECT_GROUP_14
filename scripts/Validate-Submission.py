@@ -11,7 +11,7 @@ preview = root / ".tools/report-preview"
 preview.mkdir(parents=True, exist_ok=True)
 reader = PdfReader(report)
 text = "\n".join(page.extract_text() or "" for page in reader.pages)
-required = ["Project overview", "Development process", "Feasibility", "Software requirements", "Architecture", "Verification strategy", "Performance", "Deployment", "Team contribution", "Acceptance", "Use case", "Core class", "Submit and track", "Complaint lifecycle"]
+required = ["Project overview", "Feasibility Summary", "Requirements", "Functional requirements", "System architecture", "Use case diagram", "Class diagram", "Activity diagram", "Sequence diagram", "Implementation and testing", "Application screenshots", "Team and submission", "Administrator workspace", "Ticket summary", "human acceptance is still pending"]
 for phrase in required:
     if phrase.lower() not in text.lower():
         raise RuntimeError("Missing report section: " + phrase)

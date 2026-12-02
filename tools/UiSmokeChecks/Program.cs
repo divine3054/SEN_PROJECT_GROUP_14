@@ -253,9 +253,11 @@ internal static class Program
         Run("UI-17 Admin dashboard shows totals and creates an agent account", () =>
         {
             var service = SeedTickets(); var messages = new RecordingFeedback();
-            using var form = Open(new AdminForm(service, Admin, messages));
-            Require(Get<Label>(form, "lblTicketSummary").Text.Contains("Total: 3"), "Admin ticket total is incorrect.");
+            var confirmation = new RecordingAdminConfirmation();
+            using var form = Open(new AdminForm(service, Admin, messages, confirmation));
+            Require(Get<Label>(form, "lblTicketSummary").Text.Contains("Total tickets: 3"), "Admin ticket total is incorrect.");
             Require(Get<Label>(form, "lblCategorySummary").Text.Contains("Billing: 2"), "Admin category summary is incorrect.");
+            Capture(form, "06-admin-summary");
             Get<TabControl>(form, "tabAdmin").SelectedTab = Get<TabControl>(form, "tabAdmin").TabPages[1];
             Application.DoEvents();
             Get<TextBox>(form, "txtAgentUsername").Text = "workspace.agent";
@@ -264,8 +266,21 @@ internal static class Program
             var agents = service.GetSupportAgents(Admin);
             Require(agents.Any(user => user.Username == "workspace.agent"), "Admin could not create an agent through the form. " + string.Join(" | ", messages.Messages.Select(message => message.Title + ": " + message.Message)));
             Require(messages.Messages.Single().Title == "Agent added", "Agent creation confirmation is missing.");
-            Require(Get<DataGridView>(form, "dgvAgents").Rows.Count == 2, "Agent list did not refresh after creation.");
-            Capture(form, "06-admin");
+            var grid = Get<DataGridView>(form, "dgvAgents");
+            Require(grid.Rows.Count == 2, "Agent list did not refresh after creation.");
+            Capture(form, "07-admin-agents");
+            var addedRow = grid.Rows.Cast<DataGridViewRow>().Single(row => ((User)row.DataBoundItem!).Username == "workspace.agent");
+            addedRow.Selected = true;
+            grid.CurrentCell = addedRow.Cells[0];
+            confirmation.Confirmed = false;
+            Get<Button>(form, "btnDeleteAgent").PerformClick();
+            Require(service.GetSupportAgents(Admin).Count == 2, "Canceling account removal still deleted the agent.");
+            confirmation.Confirmed = true;
+            Get<Button>(form, "btnDeleteAgent").PerformClick();
+            Require(service.GetSupportAgents(Admin).Count == 1, "Confirmed removal did not delete the selected agent.");
+            Require(confirmation.Usernames.SequenceEqual(new[] { "workspace.agent", "workspace.agent" }), "Removal confirmation was not requested for the selected account.");
+            Require(!Get<Button>(form, "btnDeleteAgent").Enabled, "The UI allows deleting the last remaining agent.");
+            Require(messages.Messages.Last().Title == "Agent removed", "Removal confirmation is missing.");
         });
 
         File.WriteAllText(Path.Combine(_output, "results.json"), JsonSerializer.Serialize(new { RecordedAtUtc = DateTimeOffset.UtcNow, Results, Measurements }, new JsonSerializerOptions { WriteIndented = true }));
@@ -329,5 +344,11 @@ internal static class Program
     {
         public List<FeedbackMessage> Messages { get; } = new();
         public void Show(IWin32Window owner, string message, string title, MessageBoxIcon icon) => Messages.Add(new(message, title, icon));
+    }
+    private sealed class RecordingAdminConfirmation : IAdminConfirmation
+    {
+        public bool Confirmed { get; set; } = true;
+        public List<string> Usernames { get; } = new();
+        public bool ConfirmRemove(IWin32Window owner, string username) { Usernames.Add(username); return Confirmed; }
     }
 }
