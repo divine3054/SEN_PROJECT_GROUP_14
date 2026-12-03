@@ -133,7 +133,40 @@ internal sealed class DemoWindow : Form, IFormFeedback
             await Step("10. Persisted resolution confirmed", "The Customer now sees Resolved, Service, the update time and the agent's saved notes.");
             if (Get<Label>(reopened, "lblTrackedStatus").Text != "Resolved") throw new InvalidOperationException("Persisted status was not displayed.");
             await PauseAndCapture("07-persisted-resolution", 4000);
-            await Step("Demonstration complete", "Core workflow, validation, filtering and persisted resolution demonstrated. Human acceptance is recorded separately.");
+            var adminLogin = ShowScreen(new LoginForm(service));
+            await Step("11. Administrator login", "The separate Admin role opens the Administrator Workspace.");
+            Get<TextBox>(adminLogin, "txtUsername").Text = "admin1";
+            Get<TextBox>(adminLogin, "txtPassword").Text = "admin123";
+            Get<Button>(adminLogin, "btnLogin").PerformClick();
+            var adminUser = adminLogin.LoggedInUser ?? throw new InvalidOperationException("Admin login failed.");
+            var admin = ShowScreen(new AdminForm(service, adminUser, this, new DemoAdminConfirmation(this)));
+            await Step("12. Administrator ticket summary", "The dashboard groups ticket totals by status and complaint category.");
+            await PauseAndCapture("08-admin-summary", 2600);
+            var adminTabs = Get<TabControl>(admin, "tabAdmin");
+            adminTabs.SelectedTab = adminTabs.TabPages[1];
+            await Step("13. Agent account management", "The Admin can add and remove Support Agent accounts.");
+            await PauseAndCapture("09-admin-accounts", 1400);
+            Get<TextBox>(admin, "txtAgentUsername").Text = "demo.agent";
+            Get<TextBox>(admin, "txtAgentPassword").Text = "demo-pass-2026";
+            Get<Button>(admin, "btnAddAgent").PerformClick();
+            var agentGrid = Get<DataGridView>(admin, "dgvAgents");
+            if (service.GetSupportAgents(adminUser).All(user => user.Username != "demo.agent"))
+                throw new InvalidOperationException("Admin could not create the demonstration agent account.");
+            await Step("14. Agent account created", "The new account appears in the refreshed Agent Accounts list.");
+            await PauseAndCapture("10-admin-agent-created", 500);
+            var demoAgentRow = agentGrid.Rows.Cast<DataGridViewRow>()
+                .Single(row => row.DataBoundItem is User user && user.Username == "demo.agent");
+            demoAgentRow.Selected = true;
+            agentGrid.CurrentCell = demoAgentRow.Cells[0];
+            await Step("15. Confirm agent removal", "AdminForm asks for confirmation; this automated demo selects Yes.");
+            Get<Button>(admin, "btnDeleteAgent").PerformClick();
+            if (service.GetSupportAgents(adminUser).Any(user => user.Username == "demo.agent"))
+                throw new InvalidOperationException("Confirmed removal did not remove the demonstration agent.");
+            await Step("16. Last-agent protection", "The final Support Agent account cannot be removed.");
+            if (Get<Button>(admin, "btnDeleteAgent").Enabled)
+                throw new InvalidOperationException("AdminForm allowed removal of the last Support Agent.");
+            await PauseAndCapture("11-admin-agent-removed", 1600);
+            await Step("Demonstration complete", "Customer, Agent and Admin workflows demonstrated with synthetic data. Human acceptance is recorded separately.");
             await Task.Delay(2600);
             Success = true;
         }
@@ -169,6 +202,33 @@ internal sealed class DemoWindow : Form, IFormFeedback
     }
     private static T Get<T>(Control root, string name) where T : Control => (T)root.Controls.Find(name, true).Single();
 
+    public bool ConfirmAgentRemoval(string username)
+    {
+        _caption.Text = $"Confirmation prompt\nRemove Support Agent '{username}'? The demo will automatically choose Yes.";
+        var overlay = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(242, 246, 250), Name = "demoConfirmationOverlay" };
+        var card = new Panel { Size = new Size(640, 240), BackColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
+        var title = new Label { Text = "Confirm account removal", Font = new Font("Segoe UI", 15F, FontStyle.Bold), AutoSize = true, Location = new Point(28, 24) };
+        var message = new Label { Text = $"Remove Support Agent '{username}'?", Font = new Font("Segoe UI", 12F), AutoSize = true, Location = new Point(28, 82) };
+        var note = new Label { Text = "Automated demo: Yes will be selected.", AutoSize = true, ForeColor = Color.DimGray, Location = new Point(28, 122) };
+        var cancel = new Button { Text = "No", Size = new Size(110, 38), Location = new Point(350, 175) };
+        var confirm = new Button { Text = "Yes, remove", Size = new Size(150, 38), Location = new Point(470, 175) };
+        card.Controls.AddRange([title, message, note, cancel, confirm]);
+        void CenterCard(object? _, EventArgs __) => card.Location = new Point((overlay.ClientSize.Width - card.Width) / 2, (overlay.ClientSize.Height - card.Height) / 2);
+        overlay.Controls.Add(card); overlay.SizeChanged += CenterCard; CenterCard(overlay, EventArgs.Empty);
+        _workspace.Controls.Add(overlay); overlay.BringToFront(); overlay.Refresh(); Application.DoEvents();
+        bool? answer = null;
+        cancel.Click += (_, _) => answer = false;
+        confirm.Click += (_, _) => answer = true;
+        using var timer = new System.Windows.Forms.Timer { Interval = 2300 };
+        timer.Tick += (_, _) => { timer.Stop(); confirm.PerformClick(); };
+        timer.Start();
+        while (answer is null && !IsDisposed) { Application.DoEvents(); Thread.Sleep(10); }
+        bool accepted = answer == true;
+        _workspace.Controls.Remove(overlay); overlay.Dispose();
+        _events.Add(new { TimeUtc = DateTimeOffset.UtcNow, Title = "Agent removal confirmation", Detail = $"Confirmation prompt was displayed for '{username}'; automated demo selected {(accepted ? "Yes" : "No")}." });
+        return accepted;
+    }
+
     public void Show(IWin32Window owner, string message, string title, MessageBoxIcon icon)
     {
         using var notice = new Form { Text = title, Font = Font, StartPosition = FormStartPosition.CenterParent,
@@ -202,4 +262,9 @@ internal sealed class DemoWindow : Form, IFormFeedback
         }
         _captureLog?.Dispose();
     }
+}
+
+internal sealed class DemoAdminConfirmation(DemoWindow host) : IAdminConfirmation
+{
+    public bool ConfirmRemove(IWin32Window owner, string username) => host.ConfirmAgentRemoval(username);
 }
